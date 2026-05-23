@@ -1,0 +1,129 @@
+-- CreateTable
+CREATE TABLE "Users" (
+    "UserID" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "Username" TEXT NOT NULL,
+    "PasswordHash" TEXT NOT NULL,
+    "FullName" TEXT,
+    "Role" TEXT NOT NULL DEFAULT 'ADMIN',
+    "Avatar" TEXT,
+    "UpdatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- CreateTable
+CREATE TABLE "SupportTickets" (
+    "SupportID" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "Subject" TEXT NOT NULL,
+    "Message" TEXT NOT NULL,
+    "UserID" INTEGER NOT NULL,
+    "CreatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "SupportTickets_UserID_fkey" FOREIGN KEY ("UserID") REFERENCES "Users" ("UserID") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "Settings" (
+    "SettingID" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "HotelName" TEXT NOT NULL DEFAULT 'DUA LEO LUXURY HOTEL',
+    "Email" TEXT NOT NULL DEFAULT 'tactra2019@gmail.com',
+    "Phone" TEXT NOT NULL DEFAULT '+84 369 972 047',
+    "Address" TEXT NOT NULL DEFAULT '123 Hotel Ave, HCMC',
+    "Currency" TEXT NOT NULL DEFAULT 'USD',
+    "Language" TEXT NOT NULL DEFAULT 'en',
+    "DefaultRoomPrice" REAL NOT NULL DEFAULT 150.0,
+    "Notifications" TEXT NOT NULL,
+    "UpdatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- CreateTable
+CREATE TABLE "Notifications" (
+    "NotificationID" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "Title" TEXT NOT NULL,
+    "Message" TEXT NOT NULL,
+    "Type" TEXT NOT NULL DEFAULT 'info',
+    "IsRead" BOOLEAN NOT NULL DEFAULT false,
+    "CreatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- CreateTable
+CREATE TABLE "RoomTypes" (
+    "RoomTypeID" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "TypeName" TEXT NOT NULL,
+    "Price" REAL NOT NULL,
+    "MaxPersons" INTEGER NOT NULL,
+    "ImageURL" TEXT
+);
+
+-- CreateTable
+CREATE TABLE "Rooms" (
+    "RoomID" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "RoomNumber" TEXT NOT NULL,
+    "Floor" INTEGER NOT NULL,
+    "Status" TEXT NOT NULL DEFAULT 'AVAILABLE',
+    "Price" REAL,
+    "ImageURL" TEXT,
+    "CreatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "RoomTypeID" INTEGER NOT NULL,
+    CONSTRAINT "Rooms_RoomTypeID_fkey" FOREIGN KEY ("RoomTypeID") REFERENCES "RoomTypes" ("RoomTypeID") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "Guests" (
+    "GuestID" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "FullName" TEXT NOT NULL,
+    "Email" TEXT,
+    "PhoneNumber" TEXT NOT NULL,
+    "UserID" INTEGER,
+    "TotalVisits" INTEGER NOT NULL DEFAULT 0,
+    "LoyaltyPoints" INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT "Guests_UserID_fkey" FOREIGN KEY ("UserID") REFERENCES "Users" ("UserID") ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "Bookings" (
+    "BookingID" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "GuestID" INTEGER NOT NULL,
+    "RoomID" INTEGER NOT NULL,
+    "CheckInDate" DATETIME NOT NULL,
+    "CheckOutDate" DATETIME NOT NULL,
+    "TotalAmount" REAL NOT NULL,
+    "Status" TEXT NOT NULL DEFAULT 'CONFIRMED',
+    CONSTRAINT "Bookings_GuestID_fkey" FOREIGN KEY ("GuestID") REFERENCES "Guests" ("GuestID") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "Bookings_RoomID_fkey" FOREIGN KEY ("RoomID") REFERENCES "Rooms" ("RoomID") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "ServiceRequests" (
+    "RequestID" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "RoomID" INTEGER NOT NULL,
+    "GuestID" INTEGER,
+    "Type" TEXT NOT NULL,
+    "Message" TEXT,
+    "Status" TEXT NOT NULL DEFAULT 'PENDING',
+    "CreatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "UpdatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "ServiceRequests_RoomID_fkey" FOREIGN KEY ("RoomID") REFERENCES "Rooms" ("RoomID") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "ServiceRequests_GuestID_fkey" FOREIGN KEY ("GuestID") REFERENCES "Guests" ("GuestID") ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "FinancialLogs" (
+    "LogID" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "BookingID" INTEGER NOT NULL,
+    "Amount" REAL NOT NULL,
+    "Date" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "Status" TEXT NOT NULL DEFAULT 'UNPAID',
+    "PaymentMethod" TEXT,
+    "PaidAt" DATETIME,
+    CONSTRAINT "FinancialLogs_BookingID_fkey" FOREIGN KEY ("BookingID") REFERENCES "Bookings" ("BookingID") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Users_Username_key" ON "Users"("Username");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Rooms_RoomNumber_key" ON "Rooms"("RoomNumber");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Guests_Email_key" ON "Guests"("Email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Guests_UserID_key" ON "Guests"("UserID");

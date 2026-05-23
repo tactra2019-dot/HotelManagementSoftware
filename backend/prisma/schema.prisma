@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Users {
+  UserID       Int              @id @default(autoincrement())
+  Username     String           @unique
+  PasswordHash String
+  FullName     String?
+  Role         String           @default("ADMIN")
+  Avatar       String?
+  UpdatedAt    DateTime         @updatedAt @default(now())
+  Supports     SupportTickets[]
+  GuestProfile Guests?
+  UserSettings Settings?
+}
+
+model SupportTickets {
+  SupportID  Int       @id @default(autoincrement())
+  Subject    String
+  Message    String
+  UserID     Int
+  IssueType  String    @default("OTHER")
+  Status     String    @default("OPEN")
+  AdminReply String?
+  ResolvedAt DateTime?
+  CreatedAt  DateTime  @default(now())
+  UpdatedAt  DateTime  @updatedAt @default(now())
+  User       Users     @relation(fields: [UserID], references: [UserID])
+}
+
+model Settings {
+  SettingID        Int      @id @default(autoincrement())
+  UserID           Int?     @unique
+  HotelName        String   @default("DUA LEO LUXURY HOTEL")
+  Email            String   @default("tactra2019@gmail.com")
+  Phone            String   @default("+84 369 972 047")
+  Address          String   @default("123 Hotel Ave, HCMC")
+  Currency         String   @default("USD")
+  Language         String   @default("en-US")
+  Theme            String   @default("light")
+  DefaultRoomPrice Float    @default(150.0)
+  Notifications    String   @default("{\"bookingAlerts\":true,\"paymentAlerts\":true,\"supportAlerts\":true,\"housekeepingAlerts\":true}")
+  UpdatedAt        DateTime @updatedAt @default(now())
+  User             Users?   @relation(fields: [UserID], references: [UserID], onDelete: Cascade)
+}
+
+model Notifications {
+  NotificationID Int      @id @default(autoincrement())
+  Title          String
+  Message        String
+  Type           String   @default("info")
+  IsRead         Boolean  @default(false)
+  CreatedAt      DateTime @default(now())
+}
+
+model RoomTypes {
+  RoomTypeID Int     @id @default(autoincrement())
+  TypeName   String
+  Price      Float
+  MaxPersons Int
+  ImageURL   String?
+  Rooms      Rooms[]
+}
+
+model Rooms {
+  RoomID          Int               @id @default(autoincrement())
+  RoomNumber      String            @unique
+  Floor           Int
+  Status          String            @default("AVAILABLE")
+  Price           Float?            
+  ImageURL        String?           
+  CreatedAt       DateTime          @default(now())
+  RoomTypeID      Int
+  RoomType        RoomTypes         @relation(fields: [RoomTypeID], references: [RoomTypeID])
+  Bookings        Bookings[]
+  ServiceRequests ServiceRequests[]
+}
+
+model Guests {
+  GuestID         Int               @id @default(autoincrement())
+  FullName        String
+  Email           String?           @unique
+  PhoneNumber     String
+  IdentityNumber  String?
+  Nationality     String?
+  Address         String?
+  DateOfBirth     DateTime?
+  UserID          Int?              @unique
+  TotalVisits     Int               @default(0)
+  LoyaltyPoints   Int               @default(0)
+  User            Users?            @relation(fields: [UserID], references: [UserID])
+  Bookings        Bookings[]
+  ServiceRequests ServiceRequests[]
+}
+
+model Bookings {
+  BookingID     Int             @id @default(autoincrement())
+  GuestID       Int
+  RoomID        Int
+  CheckInDate   DateTime
+  CheckOutDate  DateTime
+  TotalAmount   Float
+  Status        String          @default("CONFIRMED")
+  CreatedAt     DateTime        @default(now())
+  Guest         Guests          @relation(fields: [GuestID], references: [GuestID])
+  Room          Rooms           @relation(fields: [RoomID], references: [RoomID])
+  FinancialLogs FinancialLogs[]
+}
+
+model ServiceRequests {
+  RequestID Int       @id @default(autoincrement())
+  RoomID    Int
+  GuestID   Int?
+  Type      String
+  Message   String?
+  Status    String    @default("PENDING")
+  AssignedTo String?
+  Amount    Float     @default(0)
+  CreatedAt DateTime  @default(now())
+  UpdatedAt DateTime  @updatedAt @default(now())
+  Room      Rooms     @relation(fields: [RoomID], references: [RoomID])
+  Guest     Guests?   @relation(fields: [GuestID], references: [GuestID])
+}
+
+model FinancialLogs {
+  LogID         Int       @id @default(autoincrement())
+  BookingID     Int
+  Amount        Float
+  Date          DateTime  @default(now())
+  Status        String    @default("UNPAID")
+  PaymentMethod String?
+  Description   String?
+  PaidAt        DateTime?
+  Booking       Bookings  @relation(fields: [BookingID], references: [BookingID])
+}
+generator erd {
+  provider = "prisma-erd-generator"
+  output   = "./ERD.md"
+}
